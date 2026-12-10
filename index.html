@@ -600,14 +600,14 @@ function crt(p,x,y,z,ry,s){const g=new T3.Group();g.position.set(x,y,z);g.rotati
 function camScene(fog=.05){const sc=new T3.Scene();sc.background=new T3.Color(0);sc.fog=new T3.FogExp2(0,fog);sc.add(new T3.HemisphereLight(0x4a5468,0x141414,.4));return sc}
 function camView(pos,look,fov=60){const c=new T3.PerspectiveCamera(fov,16/9,.05,60);c.rotation.order='YXZ';c.position.set(...pos);c.lookAt(new T3.Vector3(...look));return{cam:c,yaw:c.rotation.y,pitch:c.rotation.x,ph:Math.random()*6}}
 
-/* ---------- the standees: each friend's uncut photo on a cardboard board, sized to the photo ---------- */
+/* ---------- the characters: each friend's photo on a thin board that floats (no stand), like a nextbot ---------- */
 const ST={},JIT={shade:0,tfreddy:.05,tbonnie:-.08,tchica:.1,mangle:-.06,bb:.07,wfreddy:-.04,wbonnie:.08,wchica:-.1,wfoxy:-.05,suit:0};
 async function buildStandees(){
  const ld=new T3.TextureLoader();
  await Promise.all(ALL.map(async n=>{const t=await ld.loadAsync(IMG[n]);t.colorSpace=T3.SRGBColorSpace;t.anisotropy=8;const h=1.5,w=1.25,tot=1.9;
   const g=new T3.Group(),front=std({map:t,roughness:.55,emissive:0xffffff,emissiveMap:t,emissiveIntensity:.12});
   mesh(BX(w,h,.025),[MT.card,MT.card,MT.card,MT.card,front,MT.card],g,0,tot-h/2,0);g.userData.front=front;
-  const pl=tot-h+.05;mesh(new T3.CylinderGeometry(.018,.018,pl,8),MT.dark,g,0,pl/2,-.03);mesh(new T3.CylinderGeometry(.2,.24,.04,24),MT.dark,g,0,.02,0);
+  g.add(new T3.Object3D(),new T3.Object3D()); /* no stand: the photo just floats, like a nextbot */
   g.visible=false;ST[n]=g}));
  /* a shadow of a person, for night 6 (no pole: it is not a cardboard cutout) */
  const sh=new T3.CanvasTexture(cv(256,512,(x,w,h)=>{x.clearRect(0,0,w,h);x.fillStyle='#050505';x.beginPath();x.ellipse(128,92,46,56,0,0,6.283);x.fill();x.beginPath();x.moveTo(40,512);x.lineTo(52,200);x.quadraticCurveTo(128,150,204,200);x.lineTo(216,512);x.fill();
@@ -620,7 +620,7 @@ function put(n,sc,cam,[x,y,z],o={}){const s=ST[n];if(s.parent!==sc)sc.add(s);s.p
 const hideAll=()=>{for(const n in ST)ST[n].visible=false};
 /* how one of them looks standing on a classic-game spot (vents squash them down to crawl) */
 function cPut(n,cam,node,sp,t){const v=node==='05'||node==='06'||node==='VL'||node==='VR',stg=node==='09'&&onStage(sp[0],sp[1]);
- const o={s:v?.46:1,dy:stg?.5:0,em:.2};
+ const o={s:v?(node[0]==='V'?.56:.46):1,dy:stg?.5:0,em:.2};
  if(n==='mangle'&&node==='IN')Object.assign(o,{rz:Math.PI,dy:3.3,nopole:true});
  return put(n,RM.sc,cam,[sp[0],0,sp[1]],o)}
 const TSPOT={tfreddy:[0,-38.5],tbonnie:[-2.7,-38.3],tchica:[2.7,-38.3]};
@@ -688,15 +688,16 @@ const gi=x=>Math.floor((x-X0)/CS),gj=z=>Math.floor((z-Z0)/CS);
 function carve(x0,z0,x1,z1,v){const i0=Math.round((x0-X0)/CS),i1=Math.round((x1-X0)/CS),j0=Math.round((z0-Z0)/CS),j1=Math.round((z1-Z0)/CS);for(let j=j0;j<j1;j++)for(let i=i0;i<i1;i++)RG[j*RW+i]=v}
 /* the rooms, by camera number */
 const ROOM={OFF:[-2.6,-2.4,2.6,2.4],H:[-1.2,-17.4,1.2,-2.4],'01':[-10,-9.6,-1.4,-3.4],'02':[1.4,-9.6,10,-3.4],'03':[-10,-17.2,-1.4,-9.8],'04':[1.4,-17.2,10,-9.8],
- '07':[-3,-28,3,-17.4],'08':[-14,-28,-3.2,-20.6],'09':[-9,-40,9,-28.2],'10':[3.2,-28,15,-17.6],'11':[9.2,-40,24,-28.2],'12':[15.2,-28,24,-17.6]};
+ '07':[-9,-24.6,3,-17.4],'08':[-14,-28,-9.2,-17.4],MC:[-2.2,-28.2,2.2,-24.6],'09':[-9,-40,9,-28.2],'10':[3.2,-28,15,-17.6],'11':[9.2,-40,24,-28.2],'12':[15.2,-28,24,-17.6]};
 (()=>{
  for(const k in ROOM){const r=ROOM[k];carve(r[0],r[1],r[2],r[3],k==='OFF'?C_O:C_F)}
  /* doorways */
  carve(-1.4,-7.6,-1.2,-5.4,C_F);carve(1.2,-7.6,1.4,-5.4,C_F);carve(-1.4,-15,-1.2,-12.8,C_F);carve(1.2,-15,1.4,-12.8,C_F); // party rooms <-> hallway
- carve(-3.2,-25.6,-3,-23.6,C_F);carve(-2.2,-28.2,2.2,-28,C_F);carve(3,-25,3.2,-20.6,C_F);                       // main hall <-> parts, stage, game area
+ carve(-9.2,-22.2,-9,-19.8,C_F);carve(3,-24.4,3.2,-20.6,C_F);                                               // main hall <-> parts/service (the door at the far end of the hall), game area
  carve(5,-28.2,8.6,-28,C_F);carve(11,-28.2,13.6,-28,C_F);carve(15,-25,15.2,-20.6,C_F);carve(17,-28.2,21,-28,C_F);    // game area <-> stage, prize corner, kid's cove; kid's cove <-> prize corner
- /* the two air vents: from Party Room 1 / 2, along under the floor of the party rooms, into the office's front corners */
- carve(-8.4,-3.4,-7.6,-3.2,C_V);carve(-8.4,-3.2,-1.6,-2.4,C_V);carve(7.6,-3.4,8.4,-3.2,C_V);carve(1.6,-3.2,8.4,-2.4,C_V);
+ /* the two air vents, like FNaF 2: each starts low in the back wall of Party Room 1 / 2, drops down past the hallway,
+    then turns in and opens into the LEFT / RIGHT wall of the office */
+ carve(-8.4,-3.4,-7.6,-.3,C_V);carve(-8.4,-1.1,-2.6,-.3,C_V);carve(7.6,-3.4,8.4,-.3,C_V);carve(2.6,-1.1,8.4,-.3,C_V);
  /* front doors and the parking lot */
  carve(24,-32.8,24.4,-30.8,C_FD);carve(24.4,-40.4,48.4,6.4,C_X);
  /* furniture you can't walk through */
@@ -704,7 +705,7 @@ const ROOM={OFF:[-2.6,-2.4,2.6,2.4],H:[-1.2,-17.4,1.2,-2.4],'01':[-10,-9.6,-1.4,
  carve(-1.4,-.1,1.4,.9,C_OT);                                                                              // office desk
  for(const [x,z] of [[-5.6,-6.4],[5.6,-6.4],[-5.6,-13.6],[5.6,-13.6]])carve(x-2.2,z-.6,x+2.2,z+.6,C_T);      // party tables
  carve(-9.8,-17,-6.8,-14.2,C_T);                                                                           // ball pit (party room 3)
- carve(-13.9,-27.9,-13.3,-21,C_T);carve(-11.6,-26.2,-9.2,-25.4,C_T);                                       // parts shelves + work table
+ carve(-13.9,-27.9,-13.3,-21,C_T);carve(-11.7,-18.7,-9.3,-17.9,C_T);                                       // parts shelves + work table
  for(const x of [4.4,5.6,6.8,8])carve(x-.45,-18.4,x+.45,-17.6,C_T);carve(-5.7,-32.6,-3.3,-31.4,C_T);carve(3.3,-32.6,5.7,-31.4,C_T); // arcade cabinets, stage-side tables
  carve(11.2,-18.3,12.8,-17.7,C_T);                                                                         // balloon cart
  carve(13.8,-39.9,21.6,-39.2,C_T);carve(22.8,-37.6,23.9,-35.6,C_T);carve(16.2,-31.2,18.2,-30.4,C_T);       // prize shelves, the gift box, prize counter
@@ -758,16 +759,16 @@ function rMove(p,dx,dz){rFree(p);const n=Math.min(40,Math.max(1,Math.ceil(Math.h
  for(let s=0;s<n;s++){p.x+=dx;if(rHit(p.x,p.z))p.x-=dx;p.z+=dz;if(rHit(p.x,p.z))p.z-=dz}}
 const inOffice=(x,z)=>x>-2.6&&x<2.6&&z>-2.4&&z<2.4;
 const onStage=(x,z)=>x>-6&&x<6&&z>-40&&z<-37;
-const roomAt=(x,z)=>{for(const k in ROOM){const r=ROOM[k];if(x>=r[0]&&x<r[2]&&z>=r[1]&&z<r[3])return k}return inVentXY(x,z)?(x<0?'05':'06'):null};
+const roomAt=(x,z)=>{for(const k in ROOM){const r=ROOM[k];if(x>=r[0]&&x<r[2]&&z>=r[1]&&z<r[3])return k==='MC'?'07':k}return inVentXY(x,z)?(x<0?'05':'06'):null};
 
 /* where each animatronic stands in each spot. A list = anyone, a named entry = that character's own spot */
 const RNODE={'09':{tfreddy:[0,-38.5],tbonnie:[-2.7,-38.3],tchica:[2.7,-38.3],_:[[-4,-33],[4,-33],[0,-31],[-6.5,-35],[6.5,-35]]},
  '10':{bb:[12,-19.2],_:[[8,-22.4],[6.4,-19.8],[11,-25.4],[7,-26.2],[10.5,-21]]},'11':{suit:[23.35,-36.6],_:[[14,-34],[19.4,-33.6],[11.6,-31],[20.4,-37.6],[12.4,-37.4]]},
  '12':{mangle:[19.6,-24.6],_:[[17.4,-21],[21.4,-23.6],[18.2,-26.6],[22.6,-26.4]]},
- '08':{wfreddy:[-12.6,-26.9],wbonnie:[-10.6,-27.3],wchica:[-8,-27.2],wfoxy:[-12.8,-22.2],_:[[-6,-24.2],[-8,-22.2],[-5,-26.6]]},
- '07':[[0,-20],[-1.7,-23.8],[1.7,-26.2],[0,-22.4]],'01':[[-6,-4.4],[-4,-8.5],[-8.8,-8.6],[-3.2,-4.6]],'02':[[6,-4.4],[4,-8.5],[8.8,-8.6],[3.2,-4.6]],
+ '08':{wfreddy:[-12.4,-26.8],wbonnie:[-12.5,-24.6],wchica:[-10.6,-25.4],wfoxy:[-12.6,-21.6],_:[[-11,-20.2],[-12.4,-19.4],[-10.4,-22.8]]},
+ '07':[[-1,-19.6],[-4,-21.6],[-7,-20.4],[1.4,-22.6]],'01':[[-6,-4.4],[-4,-8.5],[-8.8,-8.6],[-3.2,-4.6]],'02':[[6,-4.4],[4,-8.5],[8.8,-8.6],[3.2,-4.6]],
  '03':[[-5,-11],[-3.4,-16.2],[-5.6,-15.8],[-8.6,-10.8]],'04':[[5,-11],[3.4,-16.2],[5.6,-15.8],[8.6,-10.8],[8.4,-16.2]],
- H:[[0,-4.8],[0,-6.2],[0,-7.6]],'05':[[-7.2,-2.8],[-5.2,-2.8],[-3.9,-2.8]],'06':[[7.2,-2.8],[5.2,-2.8],[3.9,-2.8]],VL:[[-2.12,-2.86]],VR:[[2.12,-2.86]],
+ H:[[0,-4.8],[0,-6.2],[0,-7.6]],'05':[[-7.6,-.7],[-6.2,-.7],[-4.8,-.7]],'06':[[7.6,-.7],[6.2,-.7],[4.8,-.7]],VL:[[-3.05,-.7]],VR:[[3.05,-.7]],
  IN:{bb:[-1.9,-1.6],mangle:[0,-.7],_:[[0,-1.1],[-.55,-1.25],[.55,-1.25]]}};
 const RSPOT=(n,node)=>{const s=RNODE[node];if(!s)return RNODE['07'][0];return Array.isArray(s)?pick(s):s[n]||pick(s._)};
 /* every room they can wander to, as rectangles to pick a random spot in */
@@ -775,14 +776,14 @@ const RROOMS={};for(const k of ['01','02','03','04','07','08','09','10','11','12
 const ROOMK=['01','02','03','04','07','08','09','10','11','12','H'];
 function rRandIn(node){const r=RROOMS[node];if(!r)return null;for(let k=0;k<60;k++){const x=rr(r[0],r[2]),z=rr(r[1],r[3]),i=gi(x),j=gj(z);if(walkA(i,j,0)&&clr(i,j)>=(k<40?4:3))return[x,z]}return null}
 function rSpotFor(a,node){if(RROOMS[node]&&Math.random()<.6){const q=rRandIn(node);if(q)return q}return RSPOT(a.n,node)}
-const RBAT=[[-12.4,-23.4],[-8.6,-10.4],[8.6,-10.6],[-4,-4.2],[4,-8.8],[13.4,-26.8],[22,-21],[11,-38.8],[0,-30],[-2,-26.6],[21,-30],[-6,-17]];
-const RLAB=[['SHOW STAGE',0,-32.6],['MAIN HALL',0,-22.6],['PARTS / SERVICE',-8.6,-24.2],['GAME AREA',9,-22.6],['PRIZE CORNER',16.6,-34],["KID'S COVE",19.6,-22.4],
+const RBAT=[[-10.2,-21.6],[-8.6,-10.4],[8.6,-10.6],[-4,-4.2],[4,-8.8],[13.4,-26.8],[22,-21],[11,-38.8],[0,-30],[0,-26.4],[21,-30],[-6,-17]];
+const RLAB=[['SHOW STAGE',0,-32.6],['MAIN HALL',-3,-21],['PARTS / SERVICE',-11.6,-22.6],['GAME AREA',9,-22.6],['PRIZE CORNER',16.6,-34],["KID'S COVE",19.6,-22.4],
  ['PARTY 1',-5.6,-4.6],['PARTY 2',5.6,-4.6],['PARTY 3',-4.4,-11.6],['PARTY 4',5.6,-11.6],['HALL',0,-9],['OFFICE',0,3.2],['EXIT',23.2,-31.8]];
 const MBX=[23.35,-36.6],MBW=[22.15,-36.6];
-let RM=null,RFACES=[];const BRK=[-4.6,-27.98];
+let RM=null,RFACES=[];const BRK=[-9.9,-27.98];
 /* the 12 security cameras: position, where it looks, field of view */
 const RCAMS={'01':[[-1.75,2.7,-9.25],[-7.4,.7,-4.6],72],'02':[[1.75,2.7,-9.25],[7.4,.7,-4.6],72],'03':[[-1.75,2.7,-10.15],[-7.4,.7,-15.4],72],'04':[[1.75,2.7,-10.15],[7.4,.7,-15.4],72],
- '05':[[-2.75,.98,-2.62],[-8.3,.3,-2.8],74],'06':[[2.75,.98,-2.62],[8.3,.3,-2.8],74],'07':[[2.7,2.75,-17.7],[-.6,.8,-27.4],64],'08':[[-3.55,2.7,-21],[-12.4,.7,-26.6],70],
+ '05':[[-2.75,.98,-.7],[-8.3,.3,-.7],74],'06':[[2.75,.98,-.7],[8.3,.3,-.7],74],'07':[[2.75,2.75,-17.65],[-9.1,1,-21],64],'08':[[-9.45,2.7,-17.65],[-12,.8,-26.4],72],
  '09':[[5.6,2.7,-30.4],[-.5,1.1,-38.6],66],'10':[[14.6,2.7,-17.95],[6.4,.6,-26.4],72],'11':[[16.4,2.7,-29.4],[23.2,.45,-36.8],70],'12':[[15.6,2.7,-17.95],[22.4,.3,-25.6],72]};
 const CAMN={'01':'PARTY ROOM 1','02':'PARTY ROOM 2','03':'PARTY ROOM 3','04':'PARTY ROOM 4','05':'LEFT AIR VENT','06':'RIGHT AIR VENT','07':'MAIN HALL','08':'PARTS / SERVICE','09':'SHOW STAGE','10':'GAME AREA','11':'PRIZE CORNER','12':"KID'S COVE"};
 function hgt(w,h,fn){return cv(w,h,(x,W,H)=>{x.fillStyle='#808080';x.fillRect(0,0,W,H);fn(x,W,H)})}
@@ -819,20 +820,22 @@ function present(p,x,z,s,col,ry=0){const g=new T3.Group();g.position.set(x,0,z);
  mesh(BX(s*1.02,s*.82,s*.12),MT.gold,g,0,s*.4,0,{cast:false});mesh(BX(s*.12,s*.82,s*1.02),MT.gold,g,0,s*.4,0,{cast:false});return g}
 function hat(p,x,y,z,col){mesh(new T3.ConeGeometry(.07,.2,12),MT.hats[col%4],p,x,y+.1,z,{cast:false})}
 
-/* the office: no doors any more, just the hallway in front and an air vent in each front corner */
+/* the office: no doors, just the long hallway in front, and an air vent low in the LEFT and RIGHT walls (FNaF 2) */
 function roamOffice(sc,btns){
  const O={};
  /* the hallway opening's frame, the vent grilles */
  mesh(BX(.14,3,.2),MT.dark,sc,-1.27,1.5,-2.45);mesh(BX(.14,3,.2),MT.dark,sc,1.27,1.5,-2.45);
  for(const s of [-1,1]){const S=s<0?'L':'R',vx=s*2.1,x=s*2.6;
-  /* the vent opening's frame, on the front wall either side of the hallway */
-  mesh(BX(1.08,.08,.08),MT.metal,sc,vx,1.12,-2.38,{cast:false});mesh(BX(.08,1.14,.08),MT.metal,sc,vx-.5,.57,-2.38,{cast:false});mesh(BX(.08,1.14,.08),MT.metal,sc,vx+.5,.57,-2.38,{cast:false});
+  const vz=-.7;
+  /* the vent opening's metal frame, low in the side wall */
+  mesh(BX(.08,.08,.96),MT.metal,sc,x-s*.02,1.12,vz,{cast:false});mesh(BX(.08,1.14,.08),MT.metal,sc,x-s*.02,.57,vz-.44,{cast:false});mesh(BX(.08,1.14,.08),MT.metal,sc,x-s*.02,.57,vz+.44,{cast:false});
   /* the vent light: a little lamp over the opening, and the light it throws into the end of the duct */
-  mesh(BX(.24,.1,.16),MT.dark,sc,vx,1.3,-2.33,{cast:false});mesh(new T3.SphereGeometry(.045,10,8),MT['hb'+S],sc,vx,1.24,-2.3,{cast:false});
-  O['vl'+S]=spot(sc,0xfff0d0,0,vx,1.0,-2.05,vx-s*.15,.3,-3.1,.75,.5,false,6);
-  /* the vent light button on the side wall */
-  mesh(BX(.05,.42,.3),MT.dark,sc,x-s*.03,1.45,-.9);const bl=mesh(new T3.CylinderGeometry(.08,.08,.06,24),MT['bL'+S],sc,x-s*.07,1.45,-.9,{rz:Math.PI/2});bl.userData={act:'vent',s:S};btns.push(bl);
-  poster(sc,std({map:TX.lblL,roughness:.8}),.22,.07,x-s*.056,1.72,-.9,-s*Math.PI/2);
+  mesh(BX(.16,.1,.24),MT.dark,sc,x-s*.07,1.3,vz,{cast:false});mesh(new T3.SphereGeometry(.045,10,8),MT['hb'+S],sc,x-s*.11,1.24,vz,{cast:false});
+  O['vl'+S]=spot(sc,0xfff0d0,0,x-s*.3,1.0,vz,x+s*1.1,.3,vz,.75,.5,false,6);
+  pointL(sc,0x9fb0c8,.55,x-s*.35,.55,vz,1.7); /* a faint glow so you can always make out the vent opening */
+  /* the vent light button, right above the vent */
+  mesh(BX(.05,.42,.3),MT.dark,sc,x-s*.03,1.66,vz);const bl=mesh(new T3.CylinderGeometry(.08,.08,.06,24),MT['bL'+S],sc,x-s*.07,1.66,vz,{rz:Math.PI/2});bl.userData={act:'vent',s:S};btns.push(bl);
+  poster(sc,std({map:TX.lblL,roughness:.8}),.22,.07,x-s*.056,1.93,vz,-s*Math.PI/2);
  }
  /* posters and drawings */
  poster(sc,MT.celeb,.95,1.26,-2.585,1.75,1.1,Math.PI/2,.02);poster(sc,MT.rules,.75,.94,2.585,1.66,1.2,-Math.PI/2,-.03);
@@ -849,7 +852,7 @@ function roamOffice(sc,btns){
  /* the desk */
  const D=new T3.Group();D.position.set(0,0,.4);sc.add(D);
  mesh(BX(2.8,.07,1.05),MT.wood,D,0,.8,0);mesh(BX(.07,.8,.95),MT.wood,D,-1.35,.4,0);mesh(BX(.07,.8,.95),MT.wood,D,1.35,.4,0);mesh(BX(2.7,.72,.04),MT.wood,D,0,.42,-.48);
- const fan=new T3.Group();fan.position.set(1.22,.835,.3);fan.rotation.y=-.45;D.add(fan);
+ const fan=new T3.Group();fan.position.set(.85,.835,-.25);fan.rotation.y=-.3;D.add(fan);
  mesh(new T3.CylinderGeometry(.11,.13,.035,20),MT.dark,fan,0,.018,0);mesh(new T3.CylinderGeometry(.015,.015,.28,8),MT.dark,fan,0,.15,0);mesh(new T3.SphereGeometry(.07,16,12),MT.dark,fan,0,.31,-.04);
  const bl=new T3.Group();bl.position.set(0,.31,.04);fan.add(bl);for(let i=0;i<3;i++){const g=BX(.07,.15,.006);g.translate(0,.085,0);mesh(g,MT.plastic,bl,0,0,0,{rz:i*2.094})}
  mesh(new T3.TorusGeometry(.18,.004,6,48),MT.chrome,fan,0,.31,.075,{cast:false});O.blades=bl;
@@ -909,24 +912,37 @@ function buildRoam(){
  for(const x of [-8.15,8.15]){mesh(BX(1.3,1.6,.7),MT.dark,sc,x,.8,-39.6);mesh(new T3.CylinderGeometry(.3,.3,.05,20),MT.plastic,sc,x,1.15,-39.24,{rx:Math.PI/2,cast:false});mesh(new T3.CylinderGeometry(.18,.18,.05,20),MT.plastic,sc,x,.5,-39.24,{rx:Math.PI/2,cast:false})}
  for(let i=0;i<11;i++)mesh(new T3.SphereGeometry(.05,10,8),MT.bulb,sc,-5+i,2.6,-39.7,{cast:false});
  for(let i=0;i<14;i++)balloon(sc,-6.4+i,rr(2.3,2.7),-39.6+rr(-.15,.15),BAL[i%5],.5);
- bunting(sc,-9,2.85,-36,9,2.85,-36);bunting(sc,-9,2.85,-32,9,2.85,-32);
+ bunting(sc,-9,2.92,-39.75,9,2.92,-39.75);bunting(sc,-8.9,2.9,-29,-8.9,2.9,-37);bunting(sc,8.9,2.9,-29,8.9,2.9,-37); /* along the walls, never between the camera and the band */
  fl(spot(sc,0xff9ec0,40,0,2.95,-33,0,.8,-38.5,.75,.7,false,16),40,.01);fl(pointL(sc,0xffc890,8,0,2.6,-31.5,14),8,.02);
  wp(MT.celeb,.95,1.26,-8.98,1.75,-31.5,W0);wp(MT.pizza,.9,1.25,8.98,1.75,-31.5,E0);wp(MT.party,1.4,1.1,-8.98,1.8,-34.6,W0);
  for(const [x,z] of [[-4.5,-32],[4.5,-32]]){table(sc,x,z,0,2.4);for(let k=0;k<4;k++)hat(sc,x-.9+k*.6,.8,z,k)}
- /* ---- main hall (CAM 07) */
- for(const z of [-19.6,-23,-26.4])mesh(BX(.5,.04,1.2),MT.panel,sc,0,2.98,z,{cast:false});fl(pointL(sc,0xfff0d0,5.5,0,2.8,-22.6,12),5.5,.06);
- wp(MT.norun,.9,.65,-2.98,1.7,-19.4,W0);wp(MT.kid.tfreddy,.62,.48,-2.98,1.6,-21.2,W0,.05);wp(MT.kid.wfoxy,.62,.48,2.98,1.6,-26.6,E0,-.04);wp(MT.celeb,.8,1.06,2.98,1.75,-19,E0);
- wp(MT.kid.tchica,.62,.48,-2.98,1.55,-27,W0,-.06);wp(MT.paws,.9,.7,2.98,1.8,-17.9,E0);
- bunting(sc,-3,2.8,-18.6,3,2.8,-18.6);bunting(sc,-3,2.8,-27.4,3,2.8,-27.4);
+ /* ---- main hall (CAM 07): a long hall running west; the camera looks straight down it to the Parts/Service door at the far end.
+    Checkered floor, one light hanging among stars, cheerful posters by the camera, and the restroom doors on the far wall */
+ hanging(sc,-3,2.4,-21,MT.bulb,RCEIL);fl(pointL(sc,0xfff0d0,6,-3,2.35,-21,13),6,.06);
+ {const sg=new T3.Shape();for(let k=0;k<10;k++){const r=k%2?.06:.15,a=k/10*Math.PI*2-Math.PI/2;k?sg.lineTo(Math.cos(a)*r,Math.sin(a)*r):sg.moveTo(Math.cos(a)*r,Math.sin(a)*r)}
+  const stG=new T3.ExtrudeGeometry(sg,{depth:.02,bevelEnabled:false}),stM=[MT.gold,std({color:0x3b6fd0,roughness:.5}),std({color:0xd04aa8,roughness:.5})];
+  for(let k=0;k<14;k++){const x=-8.4+k*.85,z=k%2?-19.2:-22.8,l=rr(.25,.55);mesh(new T3.CylinderGeometry(.004,.004,l,4),MT.dark,sc,x,RCEIL-l/2,z,{cast:false});mesh(stG,stM[k%3],sc,x,RCEIL-l-.15,z,{ry:rr(0,3),cast:false})}}
+ wp(MT.celeb,.8,1.06,2.1,1.75,-17.42,S0);wp(MT.paws,.9,.7,2.98,1.8,-19,E0);wp(MT.kid.tfreddy,.62,.48,-2.4,1.6,-17.42,S0,.05);wp(MT.kid.tchica,.62,.48,-3.4,1.55,-24.58,N0,-.06);
+ wp(MT.norun,.9,.65,-6.4,1.7,-17.42,S0);wp(MT.kid.wfoxy,.62,.48,-8.98,1.6,-18.4,W0,-.04);
+ /* the restroom doors */
+ for(const [x,t,c] of [[-7.7,'BOYS','#5aa0ff'],[-5.4,'GIRLS','#ff7ab8']]){mesh(BX(1,2.2,.08),MT.dark,sc,x,1.1,-24.62);mesh(BX(.86,2.06,.05),MT.wood,sc,x,1.05,-24.56);mesh(new T3.SphereGeometry(.04,10,8),MT.chrome,sc,x+.32,1,-24.52,{cast:false});
+  const ts=signTex(t,c,512,128,'700 90px Oswald');mesh(new T3.PlaneGeometry(.6,.15),std({map:ts,emissive:0xffffff,emissiveMap:ts,emissiveIntensity:.5}),sc,x,2.38,-24.57,{cast:false})}
+ bunting(sc,-9,2.85,-24.3,-2.2,2.85,-24.3);
+ /* the Parts/Service door at the far end, with a dim light over it so you can always see it from the camera */
+ {const ps=signTex('PARTS & SERVICE','#d8d2c0',1024,128,'700 80px Oswald');mesh(new T3.PlaneGeometry(1.6,.2),std({map:ps,emissive:0xffffff,emissiveMap:ps,emissiveIntensity:.35}),sc,-8.97,2.42,-21,{ry:Math.PI/2,cast:false});
+  mesh(BX(.08,2.3,.1),MT.dark,sc,-8.98,1.15,-22.25);mesh(BX(.08,2.3,.1),MT.dark,sc,-8.98,1.15,-19.75);mesh(BX(.08,.1,2.6),MT.dark,sc,-8.98,2.3,-21);
+  fl(pointL(sc,0xffe0b0,1.6,-8.2,2.5,-21,5),1.6,.12)}
+ /* the way through to the show stage */
+ fl(pointL(sc,0xffc890,2,0,2.6,-26.4,7),2,.05);
  /* ---- parts & service (CAM 08): spare heads on the shelves, the old band slumped by the back wall, and the breaker */
  mesh(BX(.05,2.4,6.9),MT.wood,sc,-13.95,1.2,-24.45,{cast:false});for(const z of [-27.88,-21.02])mesh(BX(.6,2.4,.05),MT.wood,sc,-13.6,1.2,z);
  for(const y of [.6,1.3,2]){mesh(BX(.6,.05,6.9),MT.wood,sc,-13.6,y,-24.45);for(let i=0;i<7;i++)mesh(new T3.SphereGeometry(.19,18,14),MT.mask,sc,-13.58,y+.2,-27.4+i*.95,{ry:Math.PI/2+rr(-.5,.5)})}
- mesh(BX(2.4,.08,.8),MT.wood,sc,-10.4,.9,-25.8);for(const sx of [-1.1,1.1])mesh(BX(.06,.86,.7),MT.dark,sc,-10.4+sx,.43,-25.8);
- {const en=std({color:0x8a8f96,roughness:.35,metalness:.85});mesh(new T3.SphereGeometry(.17,18,14),en,sc,-11.2,1.1,-25.8);for(const ex of [-.06,.06])glow(sc,-11.2+ex,1.14,-25.64,.05,0xff3030,.9);
-  mesh(BX(.5,.08,.22),en,sc,-10.65,.98,-25.8);for(const dz of [-.18,.18])mesh(new T3.CylinderGeometry(.025,.025,.7,8),en,sc,-10.2,.98,-25.8+dz,{rz:Math.PI/2})}
- mesh(new T3.SphereGeometry(.22,20,16),MT.mask,sc,-9.6,1.17,-25.9,{ry:.6});
- hanging(sc,-9,2.3,-24,MT.bulb,RCEIL);fl(pointL(sc,0xffd9a0,6,-9,2.25,-24,11),6,.07);
- wp(MT.kid.wbonnie,.62,.48,-5.4,1.6,-20.62,S0,.05);wp(MT.rules,.6,.75,-11.4,1.8,-27.98,N0,-.03);wp(MT.ooo,.8,.5,-7,1.9,-20.62,S0,-.04);
+ mesh(BX(2.4,.08,.8),MT.wood,sc,-10.5,.9,-18.3);for(const sx of [-1.1,1.1])mesh(BX(.06,.86,.7),MT.dark,sc,-10.5+sx,.43,-18.3);
+ {const en=std({color:0x8a8f96,roughness:.35,metalness:.85});mesh(new T3.SphereGeometry(.17,18,14),en,sc,-11.3,1.1,-18.3);for(const ex of [-.06,.06])glow(sc,-11.3+ex,1.14,-18.46,.05,0xff3030,.9);
+  mesh(BX(.5,.08,.22),en,sc,-10.75,.98,-18.3);for(const dz of [-.18,.18])mesh(new T3.CylinderGeometry(.025,.025,.7,8),en,sc,-10.3,.98,-18.3+dz,{rz:Math.PI/2})}
+ mesh(new T3.SphereGeometry(.22,20,16),MT.mask,sc,-9.8,1.17,-18.4,{ry:.6});
+ hanging(sc,-11.6,2.3,-22.8,MT.bulb,RCEIL);fl(pointL(sc,0xffd9a0,6,-11.6,2.25,-22.8,11),6,.07);
+ wp(MT.kid.wbonnie,.62,.48,-12.6,1.7,-17.42,S0,.05);wp(MT.rules,.6,.75,-12,1.8,-27.98,N0,-.03);wp(MT.ooo,.8,.5,-9.22,1.9,-24.6,E0,-.04);
  /* the breaker box: when the power trips, someone has to come in here and throw this back up */
  {const bx=BRK[0],bz=BRK[1];const box=mesh(BX(.62,.84,.16),std({color:0x5a5f63,roughness:.5,metalness:.7}),sc,bx,1.45,bz+.08);box.userData={act:'brk'};btns.push(box);
   mesh(new T3.PlaneGeometry(.5,.12),std({map:signTex('BREAKER','#f3c34a',512,128,'700 90px Oswald'),roughness:.8}),sc,bx,1.96,bz+.005,{cast:false});
@@ -1025,7 +1041,7 @@ function buildRoam(){
  /* the 12 security cameras */
  const camV={};for(const k in RCAMS){const [p_,l_,f_]=RCAMS[k],cc=new T3.PerspectiveCamera(f_,16/9,.05,40);cc.position.set(...p_);cc.lookAt(...l_);cc.rotation.setFromQuaternion(cc.quaternion,'YXZ');cc.rotation.order='YXZ';cc.userData={yaw:cc.rotation.y,pitch:cc.rotation.x,ph:Math.random()*6};camV[k]=cc}
  /* a dim work light inside each duct so the vent cameras can see something */
- for(const s of [-1,1]){pointL(sc,0x8fa8c0,.7,s*7.6,.9,-2.8,4);pointL(sc,0x8fa8c0,.35,s*4.6,.95,-2.8,3)}
+ for(const s of [-1,1]){pointL(sc,0x8fa8c0,1.4,s*7.7,.85,-.7,4.5);pointL(sc,0x8fa8c0,.9,s*5.6,.95,-.7,3.5);pointL(sc,0x8fa8c0,.6,s*3.6,.95,-.7,2.5);pointL(sc,0x8fa8c0,.5,s*8,.9,-2.6,3)}
  for(const L of flick)if(L.near)L.base*=.72;
  RM={lever:brkLever,brkL:brkLamp,brkG:brkGlow,faces:RFACES,sc,cam,ocam,cv:camV,flash,beam,flick,btns,O,exitSign,exR,exG,doorL,doorR,bats,rain,rp,bolt,hemi,neon,lamps,gift:giftLid,mbLamp,ray:new T3.Raycaster(),c0:new T3.Vector2(0,0)};
  cam.fov=SET.fov;cam.updateProjectionMatrix();gfxShadows();GL.R.compile(sc,cam);
@@ -1033,10 +1049,10 @@ function buildRoam(){
 /* =================================================================== THE NORMAL GAME (FNaF 2 rules) */
 /* the camera map: the real rooms of the building, drawn to scale */
 const MS=7.4,mx_=x=>34+(x+14.4)*MS,my_=z=>6+(z+40.4)*MS;
-const MAPB={'01':[-6.2,-6.4],'02':[6.2,-6.4],'03':[-6.2,-13.6],'04':[6.2,-13.6],'05':[-10.2,-1.2],'06':[10.2,-1.2],'07':[0,-21.4],'08':[-9.4,-24.4],'09':[0,-34],'10':[9.4,-22.8],'11':[16.6,-34],'12':[19.6,-22.8]};
+const MAPB={'01':[-6.2,-6.4],'02':[6.2,-6.4],'03':[-6.2,-13.6],'04':[6.2,-13.6],'05':[-11.8,-.7],'06':[11.8,-.7],'07':[-3.4,-21],'08':[-11.6,-22.8],'09':[0,-34],'10':[9.4,-22.8],'11':[16.6,-34],'12':[19.6,-22.8]};
 $('#mapsvg').setAttribute('viewBox','0 0 400 330');
 $('#mapsvg').innerHTML=Object.entries(ROOM).map(([k,r])=>`<rect x="${mx_(r[0]).toFixed(1)}" y="${my_(r[1]).toFixed(1)}" width="${((r[2]-r[0])*MS).toFixed(1)}" height="${((r[3]-r[1])*MS).toFixed(1)}" fill="${k==='OFF'?'rgba(255,255,255,.22)':'rgba(255,255,255,.05)'}" stroke="#aaa" stroke-width="2"/>`).join('')+
- [-1,1].map(s=>`<polyline points="${mx_(s*8)},${my_(-3.4)} ${mx_(s*8)},${my_(-2.8)} ${mx_(s*2.1)},${my_(-2.8)} ${mx_(s*2.1)},${my_(-2.4)}" fill="none" stroke="#7fa0aa" stroke-width="5"/>`).join('');
+ [-1,1].map(s=>`<polyline points="${mx_(s*8)},${my_(-3.4)} ${mx_(s*8)},${my_(-.7)} ${mx_(s*2.6)},${my_(-.7)}" fill="none" stroke="#9cc4d0" stroke-width="6" stroke-linejoin="round"/>`).join(''); /* the vents: down from Party Room 1 / 2, then into the office's side */
 $('#map').insertAdjacentHTML('beforeend',Object.keys(MAPB).map(k=>`<button class="cb" data-a="cam" data-c="${k}" style="left:${(mx_(MAPB[k][0])-30).toFixed(0)}px;top:${(my_(MAPB[k][1])-18).toFixed(0)}px">${k}</button>`).join(''));
 $('#map .you').style.left=(mx_(0)-24)+'px';$('#map .you').style.top=(my_(1.2)-11)+'px';
 const BIO={tfreddy:'The new frontman. Top hat, rosy cheeks, zero personal space. Show Stage, Game Area, Party Room 3, then right down the hall to you.',
@@ -1361,7 +1377,8 @@ function rAI(a,dt){
  /* Mangle's radio static, Gerald's giggling */
  if(a.n==='mangle'&&a.on&&Math.random()<dt*.35)rSnd('static',a.x,a.z,.8,{max:16,rate:rnd(.9,1.2)});
  if(a.n==='bb'&&a.on&&Math.random()<dt*.06)rSnd('laugh',a.x,a.z,.7,{max:24,rate:rnd(1.5,1.7)});
- const cg=rCatchAny(a);if(cg)return a.n==='bb'?rBB(a,cg):rCaught(a.n,cg);
+ /* only an active one can get you: walking up to one that hasn't started moving (or isn't on tonight) is safe */
+ if(a.on&&G.lv[a.n]>0&&G.clock&&!(G.t<(G.grace||0)&&a.st==='route')){const cg=rCatchAny(a);if(cg)return a.n==='bb'?rBB(a,cg):rCaught(a.n,cg)}
 }
 /* Withered Foxy hates light: anyone holding a flashlight on him for a couple of seconds sends him back to Parts & Service */
 function rFoxFlash(a,dt){a.lit=false;if(!G.inside||a.st==='back'||!a.on)return false;let lit=false;
@@ -1457,7 +1474,7 @@ function roamUpdate(dt){
  AU.loop('chase',chasing,.5,{fade:chasing?.15:.9});
  if(G.inside){
   G.ambT-=dt;if(G.ambT<=0){G.ambT=rnd(18,40);const r=Math.random(),ax=p.x+rnd(-12,12),az=p.z+rnd(-12,12);
-   if(r<.4){for(let i=0;i<3;i++)rSnd('step'+(1+i),ax,az,.7,{delay:i*.5,rate:.7,max:20,loc:1})}else if(r<.6)rSnd('creak'+(1+(Math.random()*2|0)),ax,az,.9,{max:25,loc:1});else if(r<.75)AU.play('breath',{vol:.22,pan:rnd(-1,1)});else if(r<.84)rSnd('laugh',19.6,-22.8,.5,{max:40,loc:1,rate:1.45});else if(r<.92)rSnd(pick(['pots1','pots2']),-8.6,-24.2,.7,{max:30,loc:1,lp:1500,rate:rnd(.8,.95)});else rSnd('laughR',ax,az,.6,{max:30,rate:.7,lp:1400,loc:1})}
+   if(r<.4){for(let i=0;i<3;i++)rSnd('step'+(1+i),ax,az,.7,{delay:i*.5,rate:.7,max:20,loc:1})}else if(r<.6)rSnd('creak'+(1+(Math.random()*2|0)),ax,az,.9,{max:25,loc:1});else if(r<.75)AU.play('breath',{vol:.22,pan:rnd(-1,1)});else if(r<.84)rSnd('laugh',19.6,-22.8,.5,{max:40,loc:1,rate:1.45});else if(r<.92)rSnd(pick(['pots1','pots2']),-11.6,-22.6,.7,{max:30,loc:1,lp:1500,rate:rnd(.8,.95)});else rSnd('laughR',ax,az,.6,{max:30,rate:.7,lp:1400,loc:1})}
   if(G.clock&&G.night>=2&&live){G.hallT-=dt;if(G.hallT<=0){G.hallT=G.night>=4?rnd(50,100):rnd(80,140);hallFlash(pick(['wfreddy','wbonnie','wchica','wfoxy','suit']),.12)}}
   if(G.danger>.45&&live){G.hbT=(G.hbT||0)-dt;if(G.hbT<=0){G.hbT=1.2-G.danger*.55;AU.play('heart',{vol:.25+.5*G.danger})}}}
  /* music box, from wherever you are; the vent-light buzz in the office */
@@ -2229,7 +2246,7 @@ async function boot(){
  $('#ldBox').classList.add('hid');$('#warn').classList.remove('hid');$('#boot').style.cursor='pointer';BOOTED=true;
 }
 window.__upd=dt=>{if(G&&scene==="game"&&!G.over)update(dt)};
-window.__fnag={rNoise,rHearVoice,rStepR,MT,SET,VC,openSet,closeSet,sApply,AU,startRoam,NET,ST,R:{rMove,rHit,rFree,rUse,rBreak,rFixBreaker,RROOMS,ROOM,BRK,MBX,rEnter,inOffice,walkP,rLos,RNODE,RCL,RCV,rPath,walkA,cell,gi,gj,RW,RD,X0,Z0,C_S,C_V,C_O,C_F,RSPOT,roamUpdate,rCamsToggle,rSetCam,inVentXY,rMask,rAtBox,mkGuard,animGuard,mkGuardReal,animGuardReal,hgLoad,HG,get RM(){return RM}},get G(){return G},get scene(){return scene},startNight,jumpscare:n=>jumpscare(n),win:()=>win(),camsUp:()=>camsUp(),camsDown:q=>camsDown(q),setCam:c=>setCam(c),toggleMask,hallHold,ventHold,opp,move,enterOffice,menu,lvAt,PATH,HOME};
+window.__fnag={GL,T3,rNoise,rHearVoice,rStepR,MT,SET,VC,openSet,closeSet,sApply,AU,startRoam,NET,ST,R:{rMove,rHit,rFree,rUse,rBreak,rFixBreaker,RROOMS,ROOM,BRK,MBX,rEnter,inOffice,walkP,rLos,RNODE,RCL,RCV,rPath,walkA,cell,gi,gj,RW,RD,X0,Z0,C_S,C_V,C_O,C_F,RSPOT,roamUpdate,rCamsToggle,rSetCam,inVentXY,rMask,rAtBox,mkGuard,animGuard,mkGuardReal,animGuardReal,hgLoad,HG,get RM(){return RM}},get G(){return G},get scene(){return scene},startNight,jumpscare:n=>jumpscare(n),win:()=>win(),camsUp:()=>camsUp(),camsDown:q=>camsDown(q),setCam:c=>setCam(c),toggleMask,hallHold,ventHold,opp,move,enterOffice,menu,lvAt,PATH,HOME};
 show('boot');
 requestAnimationFrame(loop);
 boot();
