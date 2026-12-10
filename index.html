@@ -378,8 +378,8 @@ h1{margin:0 0 30px;font:700 84px/.98 'Oswald',Impact,sans-serif;letter-spacing:3
 'use strict';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const stage=$('#stage'),cvs=$('#gl'),T3=window.THREE;
-const IMG={tfreddy:'img/tfreddy.jpg',tbonnie:'img/tbonnie.jpg',tchica:'img/tchica.jpg',mangle:'img/mangle.jpg',bb:'img/bb.jpg',wfreddy:'img/wfreddy.jpg',wbonnie:'img/wbonnie.jpg',wchica:'img/wchica.jpg',wfoxy:'img/wfoxy.jpg',suit:'img/suit.jpg'};
-const NM={tfreddy:'TOY FREDDY',tbonnie:'TOY BONNIE',tchica:'TOY CHICA',mangle:'MANGLE',bb:'BALLOON GERALD',wfreddy:'WITHERED FREDDY',wbonnie:'WITHERED BONNIE',wchica:'WITHERED CHICA',wfoxy:'WITHERED FOXY',suit:'THE SPARE SUIT'};
+const IMG={tfreddy:'img/tfreddy.jpg',tbonnie:'img/tbonnie.jpg',tchica:'img/tchica.jpg',mangle:'img/mangle.jpg',bb:'img/bb.jpg',wfreddy:'img/wfreddy.jpg',wbonnie:'img/wbonnie.jpg',wchica:'img/wchica.jpg',wfoxy:'img/wfoxy.jpg',suit:'img/puppet.jpg'};
+const NM={tfreddy:'TOY FREDDY',tbonnie:'TOY BONNIE',tchica:'TOY CHICA',mangle:'MANGLE',bb:'BALLOON GERALD',wfreddy:'WITHERED FREDDY',wbonnie:'WITHERED BONNIE',wchica:'WITHERED CHICA',wfoxy:'WITHERED FOXY',suit:'THE PUPPET'};
 const ORD=['tfreddy','tbonnie','tchica','mangle','bb','wfreddy','wbonnie','wchica','wfoxy'];
 const ALL=[...ORD,'suit'];
 const HOUR=50,YAW=.74;
@@ -424,7 +424,7 @@ const persist=()=>{try{localStorage.setItem(SK,JSON.stringify(SV))}catch(e){}};
 
 /* ---------- audio: recorded-style samples, played through WebAudio ---------- */
 const LOOP={rain:[.12,17.12],rainin:[.12,12.62],chase:[.12,6.52],static:[.12,6.12],buzz:[.12,2.12],fan:[.12,12.12],amb:[.12,16.12],line:[.12,6.12],drone:[.12,19.9138],musicbox:[.12,13.56]};
-const SFX=['door','dooropen','bang','step1','step2','step3','run','click','err','menu','camup','camsw','static','buzz','fan','amb','line','drone','musicbox','creak1','creak2','laugh','sting','pots1','pots2','ring','pickup','powerdown','scream','chime','yay','breath','chase','rain','thunder1','thunder2','thunder3'];
+const SFX=['door','dooropen','bang','step1','step2','step3','run','click','err','menu','camup','camsw','static','buzz','fan','amb','line','drone','musicbox','creak1','creak2','laugh','sting','pots1','pots2','ring','pickup','powerdown','scream','chime','yay','breath','chase','rain','thunder1','thunder2','thunder3','heart','laughR'];
 let paused=false;
 /* ---------- settings (saved in this browser) ---------- */
 const SETD={qual:'high',shadow:1,bri:100,fov:72,bob:1,grain:1,fps:0,master:70,music:100,amb:100,sfx:100,vo:100,chat:100,sens:100,inv:0,vc:'open',vth:60,vcv:2,sv:4,micId:'',outId:''};
@@ -432,7 +432,7 @@ const IS_TOUCH=matchMedia('(pointer:coarse)').matches||(navigator.maxTouchPoints
 const SET=(()=>{let o={};try{o=JSON.parse(localStorage.getItem('fnag2-set1')||'{}')||{}}catch(e){}const r=Object.assign({},SETD,o);if(o.vcv!==2){r.vc='open';if(o.vth==null||o.vth===35)r.vth=60;r.vcv=2}if((o.sv|0)<4){r.grain=1;r.sv=4}if(IS_TOUCH){if(o.qual==null)r.qual='low';if(o.shadow==null)r.shadow=0}try{const v=localStorage.getItem('fnag2-vol2');if(o.master==null&&v!=null)r.master=+v}catch(e){}return r})();
 const QF={low:.55,med:.78,high:1,ultra:1.3},EXP=()=>SET.bri/100;
 const AUCAT={drone:'music',musicbox:'music',chase:'music',fan:'amb',amb:'amb',buzz:'amb',static:'amb',line:'amb',rain:'amb',rainin:'amb',thunder1:'amb',thunder2:'amb',thunder3:'amb'};
-const VOV=1.55,PT={scream:.75,heart:.9},LT={chase:.5,fan:.28,amb:.5,buzz:.45,drone:.55};
+const VOV=1.55,PT={scream:.75,heart:.75},LT={chase:.5,fan:.28,amb:.5,buzz:.45,drone:.55};
 const AU={c:null,m:null,B:{},L:{},bus:{},vol:SET.master/100,
  make(){if(this.c)return;try{this.c=new(window.AudioContext||window.webkitAudioContext)();this.m=this.c.createGain();this.m.gain.value=this.vol;this.m.connect(this.c.destination);for(const k of ['music','amb','sfx','vo','chat']){const g=this.c.createGain();g.gain.value=SET[k]/100;g.connect(this.m);this.bus[k]=g}if(SET.outId)this.setOut(SET.outId)}catch(e){this.c=null}},
  out(n){return this.bus[n.startsWith('vo:')?'vo':AUCAT[n]||'sfx']||this.m},
@@ -440,11 +440,11 @@ const AU={c:null,m:null,B:{},L:{},bus:{},vol:SET.master/100,
  init(){this.make();if(this.c&&this.c.state==='suspended'&&!paused)this.c.resume().catch(()=>{})},
  async load(prog){this.make();if(!this.c){prog(1);return}let done=0;await Promise.all(SFX.map(async n=>{try{const r=await fetch('sfx/'+n+'.mp3');const ab=await r.arrayBuffer();this.B[n]=await new Promise((res,rej)=>this.c.decodeAudioData(ab,res,rej))}catch(e){}prog(++done/SFX.length)}))},
  setVol(v){this.vol=v;if(this.m)this.m.gain.value=v},
- /* made here instead of loaded: a heartbeat, and the laugh played backwards */
- synth(){const c=this.c;if(!c||this.B.heart)return;const sr=c.sampleRate,hb=c.createBuffer(1,Math.floor(sr*.9),sr),d=hb.getChannelData(0);
-  for(const [t0,a] of [[0,1],[.27,.65]]){const i0=Math.floor(t0*sr);for(let i=0;i<sr*.24&&i0+i<d.length;i++){const t=i/sr,e=Math.exp(-t*20)*(1-Math.exp(-t*500));d[i0+i]+=a*e*(Math.sin(2*Math.PI*46*t)+.45*Math.sin(2*Math.PI*92*t))*.95}}
-  this.B.heart=hb;const L=this.B.laugh;if(L){const r=c.createBuffer(L.numberOfChannels,L.length,L.sampleRate);for(let ch=0;ch<L.numberOfChannels;ch++){const s=L.getChannelData(ch),o=r.getChannelData(ch);for(let i=0;i<s.length;i++)o[i]=s[s.length-1-i]}this.B.laughR=r}
-  SFX.push('heart','laughR')},
+ /* backup only: if heart.mp3 or laughR.mp3 failed to load, make them here */
+ synth(){const c=this.c;if(!c)return;const sr=c.sampleRate;
+  if(!this.B.heart){const hb=c.createBuffer(1,Math.floor(sr*.9),sr),d=hb.getChannelData(0);
+   for(const [t0,a] of [[0,1],[.27,.65]]){const i0=Math.floor(t0*sr);for(let i=0;i<sr*.24&&i0+i<d.length;i++){const t=i/sr,e=Math.exp(-t*20)*(1-Math.exp(-t*500));d[i0+i]+=a*e*(Math.sin(2*Math.PI*46*t)+.45*Math.sin(2*Math.PI*92*t))*.95}}this.B.heart=hb}
+  const L=this.B.laugh;if(L&&!this.B.laughR){const r=c.createBuffer(L.numberOfChannels,L.length,L.sampleRate);for(let ch=0;ch<L.numberOfChannels;ch++){const s=L.getChannelData(ch),o=r.getChannelData(ch);for(let i=0;i<s.length;i++)o[i]=s[s.length-1-i]}this.B.laughR=r}},
  setOut(id){if(this.c&&this.c.setSinkId)this.c.setSinkId(id||'').catch(()=>{if(id)this.c.setSinkId('').catch(()=>{})})},
  play(n,o={}){if(!this.c||!this.B[n])return null;const c=this.c,s=c.createBufferSource();s.buffer=this.B[n];if(o.rate)s.playbackRate.value=o.rate;let node=s;if(o.lp){const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=o.lp;node.connect(f);node=f}const g=c.createGain();g.gain.value=(o.vol==null?1:o.vol)*(PT[n]||.6);node.connect(g);node=g;if(o.pan&&c.createStereoPanner){const p=c.createStereoPanner();p.pan.value=o.pan;node.connect(p);node=p}node.connect(this.out(n));s.start(c.currentTime+(o.delay||0));return s},
  loop(n,on,vol=1,o={}){if(!this.c||!this.B[n])return;const c=this.c,L=this.L[n];vol*=(LT[n]||.6);
@@ -473,13 +473,18 @@ function paw(x,cx,cy,s,col){x.fillStyle=col;x.beginPath();x.ellipse(cx,cy+20*s,4
 function curtainPaint(x,w,h,[r,g,b]){for(let i=0;i<w;i++){const f=.4+.6*Math.pow(.5+.5*Math.sin(i/w*6.283*8),1.4);x.fillStyle=`rgb(${r*f|0},${g*f|0},${b*f|0})`;x.fillRect(i,0,1,h)}const gr=x.createLinearGradient(0,0,0,h);gr.addColorStop(0,'rgba(0,0,0,.4)');gr.addColorStop(.3,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,.45)');x.fillStyle=gr;x.fillRect(0,0,w,h);speck(x,w,h,2000,.05)}
 function kidDraw(x,w,h,n){
  paper(x,w,h,'#f6f0de');
- const T={tfreddy:'freddy',wfreddy:'freddy',tbonnie:'bonnie',wbonnie:'bonnie',tchica:'chica',wchica:'chica',wfoxy:'foxy',mangle:'mangle',bb:'bb'}[n];
- const col={tfreddy:'#a8621c',wfreddy:'#5a3a1c',tbonnie:'#3a8ad8',wbonnie:'#5a3fa0',tchica:'#f0b818',wchica:'#b08a14',wfoxy:'#a8341c',mangle:'#e86ab0',bb:'#d0443a'}[n];
- const lab={tfreddy:'NEW FREDY',wfreddy:'OLD FREDY',tbonnie:'BLUE BONY',wbonnie:'NO FACE BONY',tchica:'CHIKA :)',wchica:'OLD CHIKA',wfoxy:'FOXY',mangle:'MANGEL',bb:'GERALD!!'}[n];
+ const T={tfreddy:'freddy',wfreddy:'freddy',tbonnie:'bonnie',wbonnie:'bonnie',tchica:'chica',wchica:'chica',wfoxy:'foxy',mangle:'mangle',bb:'bb',suit:'puppet'}[n];
+ const col={tfreddy:'#a8621c',wfreddy:'#5a3a1c',tbonnie:'#3a8ad8',wbonnie:'#5a3fa0',tchica:'#f0b818',wchica:'#b08a14',wfoxy:'#a8341c',mangle:'#e86ab0',bb:'#d0443a',suit:'#111'}[n];
+ const lab={tfreddy:'NEW FREDY',wfreddy:'OLD FREDY',tbonnie:'BLUE BONY',wbonnie:'NO FACE BONY',tchica:'CHIKA :)',wchica:'OLD CHIKA',wfoxy:'FOXY',mangle:'MANGEL',bb:'GERALD!!',suit:'PUPET :('}[n];
  const cx=w/2+30,cy=150,old=n[0]==='w';
  ccirc(x,cx,cy,52,col,8);
  crayon(x,[[cx,cy+52],[cx,cy+150]],col,8);crayon(x,[[cx-60,cy+70],[cx,cy+90],[cx+60,cy+70]],col,8);crayon(x,[[cx-40,cy+230],[cx,cy+150],[cx+40,cy+230]],col,8);
- if(n==='wbonnie'){x.fillStyle='#111';x.beginPath();x.arc(cx,cy+4,36,0,6.283);x.fill();x.fillStyle='#e22';x.beginPath();x.arc(cx-14,cy-4,5,0,6.283);x.arc(cx+14,cy-4,5,0,6.283);x.fill()}
+ if(T==='puppet'){x.fillStyle='#fbfbf6';x.beginPath();x.arc(cx,cy,46,0,6.283);x.fill();x.fillStyle='#111';x.beginPath();x.arc(cx-18,cy-10,9,0,6.283);x.arc(cx+18,cy-10,9,0,6.283);x.fill();
+  x.fillStyle='#fff';x.beginPath();x.arc(cx-18,cy-10,3,0,6.283);x.arc(cx+18,cy-10,3,0,6.283);x.fill();
+  crayon(x,[[cx-18,cy],[cx-20,cy+40]],'#9a2ee0',6);crayon(x,[[cx+18,cy],[cx+20,cy+40]],'#9a2ee0',6);
+  x.fillStyle='#e22';x.beginPath();x.arc(cx-34,cy+8,7,0,6.283);x.arc(cx+34,cy+8,7,0,6.283);x.fill();x.beginPath();x.ellipse(cx,cy+26,10,7,0,0,6.283);x.fill();
+  for(const sx of [-1,1])for(let k=0;k<3;k++)crayon(x,[[cx+sx*62,cy+70+k*18],[cx+sx*72,cy+76+k*18]],'#eee',4);txt(x,'dont let the musik stop',w/2-10,h-28,'30px "Gochi Hand"','#7a22c0')}
+ else if(n==='wbonnie'){x.fillStyle='#111';x.beginPath();x.arc(cx,cy+4,36,0,6.283);x.fill();x.fillStyle='#e22';x.beginPath();x.arc(cx-14,cy-4,5,0,6.283);x.arc(cx+14,cy-4,5,0,6.283);x.fill()}
  else{x.fillStyle='#111';x.beginPath();x.arc(cx-18,cy-8,6,0,6.283);x.arc(cx+18,cy-8,6,0,6.283);x.fill();crayon(x,[[cx-20,cy+18],[cx,cy+28],[cx+20,cy+18]],'#111',5)}
  if(n[0]==='t'||n==='mangle'||n==='bb'){x.fillStyle='rgba(255,90,140,.55)';x.beginPath();x.arc(cx-30,cy+10,10,0,6.283);x.arc(cx+30,cy+10,10,0,6.283);x.fill()}
  if(T==='freddy'){ccirc(x,cx-44,cy-44,18,col,7);ccirc(x,cx+44,cy-44,18,col,7);crayon(x,[[cx-30,cy-50],[cx+30,cy-50]],'#111',7);crayon(x,[[cx-18,cy-50],[cx-18,cy-92],[cx+18,cy-92],[cx+18,cy-50]],'#111',7)}
@@ -518,7 +523,7 @@ function buildTex(){
  TX.wtile.wrapT=T3.ClampToEdgeWrapping;
  TX.pizza=tx(cv(512,704,(x,w,h)=>{paper(x,w,h);txt(x,"GRAICYN'S",w/2,86,'700 92px Oswald','#8c1324');const cx=w/2,cy=350;x.fillStyle='#c98a35';x.beginPath();x.arc(cx,cy,170,0,6.283);x.fill();x.fillStyle='#e7bf52';x.beginPath();x.arc(cx,cy,145,0,6.283);x.fill();x.fillStyle='#a3241f';[[-50,-55],[50,-70],[10,20],[-80,40],[70,55],[-20,-110]].forEach(([a,b])=>{x.beginPath();x.arc(cx+a,cy+b,24,0,6.283);x.fill()});x.fillStyle='#e9dfc4';x.beginPath();x.moveTo(cx,cy);x.arc(cx,cy,175,-.1,.75);x.fill();txt(x,'PIZZA & FUN',w/2,590,'64px "Gochi Hand"','#1b1410');txt(x,'open til 6 AM (sorry)',w/2,650,'40px VT323','#5b5044');tape(x,40,24,-.3);tape(x,w-40,24,.3)}));
  TX.rules=tx(cv(512,640,(x,w,h)=>{paper(x,w,h,'#efe8d2');txt(x,'OFFICE RULES',w/2,70,'700 66px Oswald','#8c1324');['1. WIND THE MUSIC BOX','2. no doors (management','    says they kill the vibe)','3. mask on = sit STILL','4. flash foxy, not gerald','5. dont touch kids cove'].forEach((s,i)=>txt(x,s,40,170+i*76,'44px "Gochi Hand"','#1d1611','left'));tape(x,w/2,16,0)}));
- TX.kid={};for(const n of ORD)TX.kid[n]=tx(cv(512,400,(x,w,h)=>kidDraw(x,w,h,n)));
+ TX.kid={};for(const n of ALL)TX.kid[n]=tx(cv(512,400,(x,w,h)=>kidDraw(x,w,h,n)));
  TX.paws=tx(cv(512,400,(x,w,h)=>{paper(x,w,h,'#dfe8ee');txt(x,'WASH YOUR',w/2,80,'700 70px Oswald','#2f5fbf');txt(x,'PAWS :3',w/2,165,'700 86px Oswald','#2f5fbf');paw(x,w/2,295,1.2,'#d0456a');tape(x,30,20,-.4)}));
  TX.celeb=(()=>{const c=cv(480,640,(x,w,h)=>{x.fillStyle='#0d0d14';x.fillRect(0,0,w,h);for(let i=0;i<46;i++)star(x,rr(0,w),rr(110,h),rr(4,11),'rgba(243,195,74,.3)');
    x.fillStyle='#e8e2d0';x.fillRect(0,18,w,92);txt(x,'CELEBRATE!',w/2,66,'700 86px Oswald','#141414');speck(x,w,h,2600,.06)});const t=tx(c);
@@ -563,7 +568,7 @@ function buildMats(){
  MT.void=new T3.MeshBasicMaterial({color:0x020203});
  const P=t=>std({map:t,roughness:.85,side:T3.DoubleSide});
  for(const k of ['pizza','rules','paws','party','norun','ooo','banner','boy','girl','celeb'])MT[k]=P(TX[k]);
- MT.kid={};for(const n of ORD)MT.kid[n]=P(TX.kid[n]);
+ MT.kid={};for(const n of ALL)MT.kid[n]=P(TX.kid[n]);
  MT.mon=std({map:TX.mon,emissive:0xffffff,emissiveMap:TX.mon,emissiveIntensity:.9,roughness:.2});
  MT.mask=std({map:TX.mask,roughness:.6});
  MT.pbox=std({map:TX.pbox,roughness:.9});
@@ -973,7 +978,7 @@ function buildRoam(){
   var giftLid=lid}
  mesh(new T3.CylinderGeometry(.13,.15,.12,18),MT.gold,sc,22.1,.06,-35.4);
  const mbLamp=glow(sc,22.75,1.6,-36.6,.5,0x9cff9c,.6);
- wp(MT.kid.tbonnie,.62,.48,9.22,1.6,-33,W0,.04);wp(MT.celeb,.8,1.06,9.22,1.75,-36.6,W0);wp(MT.party,1.2,.95,12.2,1.8,-39.98,N0);
+ wp(MT.kid.tbonnie,.62,.48,9.22,1.6,-33,W0,.04);wp(MT.kid.suit,.62,.48,23.98,1.6,-38.75,E0,.05);wp(MT.celeb,.8,1.06,9.22,1.75,-36.6,W0);wp(MT.party,1.2,.95,12.2,1.8,-39.98,N0);
  fl(pointL(sc,0xffd9a8,7,16.6,2.7,-33.6,13),7,.02);fl(spot(sc,0xffc8e0,10,21,2.95,-34,23.2,.4,-36.6,.6,.6,false,8),10,.03);
  /* ---- kid's cove (CAM 12, beside the game area): foam mats, a slide, toy blocks, and bits of a torn-apart toy */
  mesh(new T3.PlaneGeometry(8.6,10.2),mats,sc,19.6,.004,-22.8,{rx:-Math.PI/2,cast:false});
@@ -1090,7 +1095,7 @@ const DIE={tfreddy:[{t:'toy freddy wanted a hug. you did not want a hug.'},{t:'m
  tchica:[{t:'she did not share the cupcake'},{t:'left vent, genius. LEFT vent.'}],mangle:[{t:'you heard the static and did nothing'},{t:"mangle's from kid's cove. she has no patience left."}],
  bb:[{t:'balloon gerald says hi'}],wfreddy:[{t:'he got graicyn too. you are in good company.'},{t:'he was standing in the doorway the whole time'}],wbonnie:[{t:'no face, no problem (for him)'},{t:'left vent. he does not have eyes and he still found you.'}],
  wchica:[{t:"withered chica's jaw was the last thing you saw"},{t:'right vent, you fucking walnut'}],wfoxy:[{t:'foxy hates bright lights and you didnt use any'},{t:'the mask does NOT work on foxy, kaden literally told you'}],
- suit:[{t:'the music box stopped'},{t:'you let the music box run out. the suit says thank you.'}],
+ suit:[{t:'the music box stopped'},{t:'you let the music box run out. the puppet says thank you.'}],
  any:[{t:'you have been lobotomized',v:'die-any-1'},{t:'your pay has been docked',v:'die-any-2'},{t:'that was embarrassing to watch',v:'die-any-3'},{t:'skill issue',v:'die-any-4'}]};
 const WINC=[{t:'graicyn is proud of you. probably.',v:'win-1'},{t:'you survived. barely. it was ugly.',v:'win-2'},{t:'the animatronics are going to bed. go touch grass.',v:'win-3'},{t:'your pizza is still cold. deal with it.',v:'win-4'}];
 
@@ -1190,6 +1195,8 @@ function move(n,to){
  if(to==='VL'||to==='VR'||to==='05'||to==='06')steps(3,to[0]==='V'?.7:.4,side,800);
  else if(to==='H')steps(3,.55,0,2600);
  else if(Math.random()<.35)steps(2,.16,rnd(-.4,.4),900);
+ if(to==='VL'||to==='VR'||to==='05'||to==='06'){const nv=to[0]==='V';AU.play('bang',{vol:nv?.42:.2,rate:rnd(.72,.88),lp:nv?1500:800,pan:side,delay:.25});if(nv)AU.play('bang',{vol:.25,rate:rnd(.8,.95),lp:1100,pan:side,delay:rnd(.9,1.3)})}
+ if(from==='08'&&n[0]==='w')AU.play(pick(['pots1','pots2']),{vol:.22,rate:rnd(.8,.95),lp:1300,pan:-.3});
  if(n==='bb')AU.play('laugh',{vol:to==='VL'?.7:.35,rate:1.6,lp:to==='VL'?6000:1800,pan:side});
  if(n==='wfreddy'||n==='tfreddy')AU.play('laugh',{vol:to==='H'?.6:.3,rate:n==='tfreddy'?1.12:.86,lp:to==='H'?7000:1600});
  if(n==='wfoxy'&&to==='H'){G.fox={fl:0,t:0,lim:clamp(10-G.lv.wfoxy*.26,4.6,10),need:3+Math.floor(G.lv.wfoxy/4)};AU.play('run',{vol:.5,lp:1600})}
@@ -1245,10 +1252,10 @@ function win(){
  AU.play('chime',{vol:.9});setTimeout(()=>{if(scene==='win')AU.play('yay',{vol:G&&G.wl?.55:.85})},4600);if(G.wl){const w=G.wl;setTimeout(()=>{if(scene==='win')AU.say(w.v)},5000)}
 }
 /* =================================================================== FREE ROAM (FNaF 2 rules on foot)
-   No doors and no power. The Freddy head (R) makes every animatronic but Withered Foxy and the Spare Suit walk
+   No doors and no power. The Freddy head (R) makes every animatronic but Withered Foxy and the Puppet walk
    right past you, as long as it goes on before they reach you. Shine your flashlight at Withered Foxy to drive him
    back. Balloon Gerald steals your batteries. The music box drains all night; wind it from CAM 11 in the office
-   or by holding E at the gift box in the Prize Corner. If it runs out, the Spare Suit comes for you. */
+   or by holding E at the gift box in the Prize Corner. If it runs out, the Puppet comes for you. */
 /* ---------- state ---------- */
 const RLV=(n,h)=>{const b=lvAt(Math.min(6,n),h),o={};for(const k of ORD)o[k]=Math.min(20,(b[k]>0?b[k]+1:0)+(n>6?n-6:0));return o};
 function rMkAI(n){const node=n==='suit'?'11':HOME[n],s=n==='suit'?MBX:RSPOT(n,node);return{n,x:s[0],z:s[1],node,tgt:null,st:n==='suit'?'box':'route',path:null,pi:0,lsx:0,lsz:0,lost:0,stepT:0,stung:0,face:0,mv:0,rp:0,sm:0,tm:rnd(0,2),wait:0,lock:0,on:false,rest:0,pf:0,vt:false,vs:1,flash:0,inT:0}}
@@ -1311,7 +1318,7 @@ function rFollow(a,speed,dt){
  const dx=tx_-a.x,dz=tz-a.z,d=Math.hypot(dx,dz);
  if(d<.06){a.pi++;if(a.pi>=a.path.length){a.mv=0;return true}return false}
  const inV=inVentXY(a.x,a.z),sp=inV?Math.max(1.3,speed*.5):speed,s=Math.min(d,sp*dt);a.x+=dx/d*s;a.z+=dz/d*s;a.face=Math.atan2(dx,dz);a.mv=sp;
- a.stepT-=dt;if(a.stepT<=0){const fast=speed>3;a.stepT=fast?.28:.56;if(inV)rSnd('click',a.x,a.z,.5,{rate:rnd(.45,.6),max:12,lp:900});else rSnd('step'+(1+(Math.random()*3|0)),a.x,a.z,fast?1:.85,{rate:rnd(.64,.8),max:fast?24:17})}
+ a.stepT-=dt;if(a.stepT<=0){const fast=speed>3;a.stepT=fast?.28:.56;if(inV){rSnd('click',a.x,a.z,.5,{rate:rnd(.45,.6),max:12,lp:900});if(Math.random()<.3)rSnd('bang',a.x,a.z,.5,{rate:rnd(.72,.9),max:14,lp:1300})}else rSnd('step'+(1+(Math.random()*3|0)),a.x,a.z,fast?1:.85,{rate:rnd(.64,.8),max:fast?24:17})}
  return false}
 function rCatchAny(a,r=.85){if(!G.inside)return null;for(const pl of rPls()){const d=Math.hypot(pl.x-a.x,pl.z-a.z);if(d<r&&!rMasked(a,pl,d)&&rLosA(a.x,a.z,pl.x,pl.z))return pl}return null}
 function rSeeAny(a){let best=null,bd=1e9;for(const pl of rPls()){const d=Math.hypot(pl.x-a.x,pl.z-a.z);if(d<bd&&rSees(a,pl,d)){best=pl;bd=d}}return best}
@@ -1366,7 +1373,7 @@ function rFoxFlash(a,dt){a.lit=false;if(!G.inside||a.st==='back'||!a.on)return f
 function rBB(a,pl){rSnd('laugh',a.x,a.z,1.1,{max:30,rate:1.6});a.rest=rnd(25,40);a.on=true;rGo(a,'10');a.st='walk';
  if(pl.id===G.me)rBBme();else NET.sendTo(pl.id,{t:'ev',k:'bb'})}
 function rBBme(){const p=G.p;p.bat=0;p.light=false;AU.play('laugh',{vol:.9,rate:1.6});rMsg('BALLOON GERALD STOLE YOUR BATTERIES.<br><small>"Hi!" Find more somewhere.</small>',4);rHud(true)}
-/* the Spare Suit: asleep in the gift box while the music box plays. Wind it back past 60% and it goes home. */
+/* the Puppet: asleep in the gift box while the music box plays. Wind it back past 60% and it goes home. */
 function rSuit(a,dt,S){
  if(a.st==='box'){a.x=MBX[0];a.z=MBX[1];if(G.mbOut){a.st='hunt';a.on=true;a.x=MBW[0]-.1;a.z=MBW[1];rSnd('laugh',a.x,a.z,1,{max:40,rate:.55,lp:1400})}return}
  if(a.st==='ret'){if(rFollow(a,S.walk,dt)||!a.path){a.st='box'}return}
@@ -1417,7 +1424,7 @@ function roamUpdate(dt){
  p.eye+=((p.crouch?(inVent?.72:.95):1.6)-p.eye)*Math.min(1,dt*10);
  const outside=p.x>24.4;
  if(moving){p.bob+=dt*(p.run?13:p.crouch?6:9);p.stepT-=dt*(p.run?1.7:p.crouch?.55:1);if(p.stepT<=0){p.stepT=.5;
-  if(inVent)AU.play('click',{vol:.12,rate:rnd(.5,.7),lp:900});else if(!p.crouch)AU.play('step'+(1+(Math.random()*3|0)),{vol:p.run?.3:.13,rate:rnd(1.05,1.2),lp:outside?1600:p.run?4500:2200});
+  if(inVent){AU.play('click',{vol:.12,rate:rnd(.5,.7),lp:900});if(Math.random()<.18)AU.play('bang',{vol:.12,rate:rnd(.8,.95),lp:1100})}else if(!p.crouch)AU.play('step'+(1+(Math.random()*3|0)),{vol:p.run?.3:.13,rate:rnd(1.05,1.2),lp:outside?1600:p.run?4500:2200});
   if(G.inside&&host&&G.clock)rNoise(p.x,p.z,rStepR(p.run,p.crouch,inVent))}}
  if(p.light){p.bat-=dt*.4;if(p.bat<=0){p.bat=0;p.light=false;AU.play('click',{vol:.5});rMsg('Your flashlight died.',2)}}
  for(let i=G.bats.length-1;i>=0;i--){const [bx,bz]=RBAT[G.bats[i]];if(Math.hypot(bx-p.x,bz-p.z)<.8){RM.bats[G.bats[i]].visible=false;G.bats.splice(i,1);p.bat=Math.min(100,p.bat+40);AU.play('click',{vol:.6});AU.play('pickup',{vol:.35,rate:1.3});rMsg('+40% flashlight battery',1.4)}}
@@ -1450,7 +1457,7 @@ function roamUpdate(dt){
  AU.loop('chase',chasing,.5,{fade:chasing?.15:.9});
  if(G.inside){
   G.ambT-=dt;if(G.ambT<=0){G.ambT=rnd(18,40);const r=Math.random(),ax=p.x+rnd(-12,12),az=p.z+rnd(-12,12);
-   if(r<.4){for(let i=0;i<3;i++)rSnd('step'+(1+i),ax,az,.7,{delay:i*.5,rate:.7,max:20,loc:1})}else if(r<.6)rSnd('creak'+(1+(Math.random()*2|0)),ax,az,.9,{max:25,loc:1});else if(r<.75)AU.play('breath',{vol:.22,pan:rnd(-1,1)});else if(r<.84)rSnd('laugh',19.6,-22.8,.5,{max:40,loc:1,rate:1.45});else rSnd('laughR',ax,az,.6,{max:30,rate:.7,lp:1400,loc:1})}
+   if(r<.4){for(let i=0;i<3;i++)rSnd('step'+(1+i),ax,az,.7,{delay:i*.5,rate:.7,max:20,loc:1})}else if(r<.6)rSnd('creak'+(1+(Math.random()*2|0)),ax,az,.9,{max:25,loc:1});else if(r<.75)AU.play('breath',{vol:.22,pan:rnd(-1,1)});else if(r<.84)rSnd('laugh',19.6,-22.8,.5,{max:40,loc:1,rate:1.45});else if(r<.92)rSnd(pick(['pots1','pots2']),-8.6,-24.2,.7,{max:30,loc:1,lp:1500,rate:rnd(.8,.95)});else rSnd('laughR',ax,az,.6,{max:30,rate:.7,lp:1400,loc:1})}
   if(G.clock&&G.night>=2&&live){G.hallT-=dt;if(G.hallT<=0){G.hallT=G.night>=4?rnd(50,100):rnd(80,140);hallFlash(pick(['wfreddy','wbonnie','wchica','wfoxy','suit']),.12)}}
   if(G.danger>.45&&live){G.hbT=(G.hbT||0)-dt;if(G.hbT<=0){G.hbT=1.2-G.danger*.55;AU.play('heart',{vol:.25+.5*G.danger})}}}
  /* music box, from wherever you are; the vent-light buzz in the office */
@@ -1489,7 +1496,7 @@ function rHud(f){const p=G.p,L=G.last,h=G.clock?(G.hour===0?12:G.hour)+' AM'+(G.
  const o=!G.inside?'Walk to the front door':G.free?'GET OUT through the front doors in the Prize Corner':G.mbOut?'THE MUSIC BOX STOPPED: wind it back up (CAM 11 or the gift box)':G.brk?'POWER CUT: flip the breaker in Parts & Service, off the Main Hall':!G.clock?'Get to the security office to clock in':'Survive until 6 AM';if(f||L.o!==o){$('#rObj').textContent=o;L.o=o}
  const b=Math.ceil(p.bat);if(f||L.b!==b||L.l!==p.light||L.mk!==p.mask){$('#rBat').textContent=p.mask?'FREDDY HEAD ON (R to take it off)':`Flashlight ${p.light?'ON':'OFF'} · ${b}%`;L.b=b;L.l=p.light;L.mk=p.mask}
  const mb=G.clock&&!G.free?Math.max(0,Math.ceil(G.mb*100)):-1,pw=mb<0?'':`Music box ${mb}%`;if(f||L.pw!==pw){$('#rPow').textContent=pw;L.pw=pw}
- const mw=mb<0?'':G.mbOut?'⚠ THE SUIT IS OUT':mb<25?'⚠ wind the music box!':'';if(f||L.mw!==mw){$('#rMbw').textContent=mw;L.mw=mw}
+ const mw=mb<0?'':G.mbOut?'⚠ THE PUPPET IS OUT':mb<25?'⚠ wind the music box!':'';if(f||L.mw!==mw){$('#rMbw').textContent=mw;L.mw=mw}
  const ob=G.inside&&p.alive&&!p.esc&&inOffice(p.x,p.z),bk=(ob?1:0)|(p.mask?2:0)|(G.cams?4:0);if(f||L.bk!==bk){$('#rBars').classList.toggle('hid',!ob);$('#rBars').classList.toggle('mk',!!p.mask);$('#rBars').classList.toggle('cm',!!G.cams);$('#rhud').classList.toggle('inoff',ob);L.bk=bk}
  const s=Math.round(p.stam);if(f||L.s!==s){$('#rRunI').style.width=s+'%';L.s=s}
  if(f||L.t!==p.tired){$('#rRun').classList.toggle('tired',p.tired);L.t=p.tired}
@@ -1985,7 +1992,7 @@ function update(dt){
  /* sounds */
  if(G.bbIn&&Math.random()<dt*.08)AU.play('laugh',{vol:.5,rate:rnd(1.5,1.7),pan:-.5});
  {const ms=G.pos.mangle==='06'||G.pos.mangle==='VR'||(G.camVis&&G.pos.mangle===G.cam);if(G.pos.mangle!=='IN'&&ms!==!!G.last.ms){AU.loop('static',ms||G.camVis,ms?(G.pos.mangle==='VR'?.45:.3):.16);G.last.ms=ms}}
- G.creakT-=dt;if(G.creakT<=0){G.creakT=rnd(16,36);if(Math.random()<.3)AU.play('laughR',{vol:.3,lp:1200,rate:rnd(.6,.8),pan:rnd(-.8,.8)});else AU.play(pick(['creak1','creak2']),{vol:.35,pan:rnd(-.8,.8)})}
+ G.creakT-=dt;if(G.creakT<=0){G.creakT=rnd(16,36);{const r=Math.random();if(r<.28)AU.play('laughR',{vol:.3,lp:1200,rate:rnd(.6,.8),pan:rnd(-.8,.8)});else if(r<.42)AU.play(pick(['pots1','pots2']),{vol:.16,lp:1000,rate:rnd(.75,.9),pan:-.5});else if(r<.52)AU.play('bang',{vol:.14,lp:700,rate:.7,pan:pick([-.8,.8])});else AU.play(pick(['creak1','creak2']),{vol:.35,pan:rnd(-.8,.8)})}}
  {const near=ORD.some(k=>G.pos[k]==='H'||G.pos[k]==='VL'||G.pos[k]==='VR');
   const d=G.mbOut||(G.inO&&G.inO.ph!=='wait')?1:G.pos.wfoxy==='H'?.9:near?.55:G.mb<.1?.55:0;G.hbT=(G.hbT||0)-dt;if(d>0&&G.hbT<=0){G.hbT=1.15-d*.5;AU.play('heart',{vol:.3+.55*d})}
   if(near&&G.flk<=0&&Math.random()<dt*.35){G.flk=rnd(.12,.45);AU.play('buzz',{vol:.25,rate:rnd(.8,1.3)})}}
